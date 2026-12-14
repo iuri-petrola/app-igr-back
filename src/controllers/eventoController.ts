@@ -1,17 +1,12 @@
-import { Prisma } from "@prisma/client";
 import { Request, Response } from "express";
 import { config } from "../config";
-import { normalizeCelular } from "../lib/celular";
 import {
   createEvento,
-  createUsuario,
   getEventoPublico,
   inscreverParticipantes,
   listEventosAdmin,
   listEventosPublicos,
-  listInscricoesEvento,
-  searchUsuariosByName,
-  listUsuarios
+  listInscricoesEvento
 } from "../services/eventoService";
 
 function parseId(value: string): number | null {
@@ -102,19 +97,6 @@ export async function createInscricao(req: Request, res: Response) {
   }
 }
 
-export async function searchUsuariosPublicos(req: Request, res: Response) {
-  const nome = typeof req.query.nome === "string" ? req.query.nome.trim() : "";
-  if (nome.length < 3) {
-    return res.json([]);
-  }
-
-  try {
-    return res.json(await searchUsuariosByName(nome.slice(0, 80)));
-  } catch (_error) {
-    return res.status(500).json({ error: "Erro ao pesquisar usuarios" });
-  }
-}
-
 export async function showEventosAdmin(_req: Request, res: Response) {
   try {
     const eventos = await listEventosAdmin();
@@ -168,36 +150,5 @@ export async function showInscricoesEventoAdmin(req: Request, res: Response) {
     return res.json(await listInscricoesEvento(eventoId));
   } catch (_error) {
     return res.status(500).json({ error: "Erro ao carregar inscritos" });
-  }
-}
-
-export async function showUsuariosAdmin(_req: Request, res: Response) {
-  try {
-    return res.json(await listUsuarios());
-  } catch (_error) {
-    return res.status(500).json({ error: "Erro ao carregar usuarios" });
-  }
-}
-
-export async function createUsuarioAdmin(req: Request, res: Response) {
-  const { nome, celular: celularInput, email } = req.body as Record<string, unknown>;
-  const celular = normalizeCelular(String(celularInput ?? ""));
-
-  if (typeof nome !== "string" || !nome.trim() || !celular) {
-    return res.status(400).json({ error: "Informe nome e celular valido com DDD" });
-  }
-
-  try {
-    const usuario = await createUsuario({
-      nome: nome.trim(),
-      celular,
-      email: typeof email === "string" && email.trim() ? email.trim() : null
-    });
-    return res.status(201).json(usuario);
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return res.status(409).json({ error: "Este celular ja esta cadastrado" });
-    }
-    return res.status(500).json({ error: "Erro ao cadastrar usuario" });
   }
 }

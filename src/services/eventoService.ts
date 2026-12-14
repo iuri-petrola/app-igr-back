@@ -44,23 +44,6 @@ export async function createEvento(input: {
   return prisma.evento.create({ data: input });
 }
 
-export async function listUsuarios() {
-  return prisma.usuario.findMany({ orderBy: { nome: "asc" } });
-}
-
-export async function searchUsuariosByName(nome: string) {
-  return prisma.usuario.findMany({
-    where: { nome: { contains: nome, mode: "insensitive" } },
-    select: { id: true, nome: true },
-    orderBy: { nome: "asc" },
-    take: 8
-  });
-}
-
-export async function createUsuario(input: { nome: string; celular: string; email: string | null }) {
-  return prisma.usuario.create({ data: input });
-}
-
 function normalizeNome(nome: string): string {
   return nome
     .normalize("NFD")
