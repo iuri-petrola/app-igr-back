@@ -17,10 +17,10 @@ export async function cadastrarMembro(req: Request, res: Response) {
   try {
     await criarMembro({ nome, celular, email: null });
   } catch (error) {
-    // O mesmo retorno evita expor se o celular ja estava cadastrado.
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) {
-      return res.status(500).json({ error: "Não foi possível concluir o cadastro." });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return res.status(409).json({ error: "Este celular já está cadastrado." });
     }
+    return res.status(500).json({ error: "Não foi possível concluir o cadastro." });
   }
 
   return res.json({ message: "Cadastro recebido." });
