@@ -4,6 +4,7 @@ import { config } from "./config";
 import { adminLogin } from "./controllers/admin/authController";
 import { showContato } from "./controllers/contatoController";
 import {
+  cancelarEventoAdmin,
   createEventoAdmin,
   createInscricao,
   showEventoPublico,
@@ -57,6 +58,7 @@ app.post("/api/admin/login", adminLogin);
 app.get("/api/admin/pedidos", requireAdmin, showPedidos);
 app.get("/api/admin/eventos", requireAdmin, showEventosAdmin);
 app.post("/api/admin/eventos", requireAdmin, createEventoAdmin);
+app.patch("/api/admin/eventos/:id/cancelamento", requireAdmin, cancelarEventoAdmin);
 app.get("/api/admin/eventos/:id/inscricoes", requireAdmin, showInscricoesEventoAdmin);
 app.get("/api/admin/membros", requireAdmin, listarMembrosAdmin);
 app.post("/api/admin/membros", requireAdmin, cadastrarMembroAdmin);

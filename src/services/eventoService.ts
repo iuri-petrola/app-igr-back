@@ -1,17 +1,28 @@
 import { prisma } from "../lib/prisma";
 
+// Persiste a transicao pela data sem sobrescrever eventos cancelados.
+async function atualizarEventosRealizados(id?: number) {
+  await prisma.evento.updateMany({
+    where: { id, status: "ABERTO", dataEvento: { lte: new Date() } },
+    data: { status: "REALIZADO" }
+  });
+}
+
 export async function listEventosPublicos() {
+  await atualizarEventosRealizados();
   return prisma.evento.findMany({
-    where: { inscricoesAbertas: true },
+    where: { status: "ABERTO", dataEvento: { gt: new Date() } },
     orderBy: { dataEvento: "asc" }
   });
 }
 
 export async function getEventoPublico(id: number) {
+  await atualizarEventosRealizados(id);
   return prisma.evento.findUnique({ where: { id } });
 }
 
 export async function listEventosAdmin() {
+  await atualizarEventosRealizados();
   return prisma.evento.findMany({
     include: {
       _count: { select: { inscricoes: true } },
@@ -39,9 +50,18 @@ export async function createEvento(input: {
   descricao: string | null;
   local: string | null;
   dataEvento: Date;
-  prazoInscricao: Date | null;
 }) {
-  return prisma.evento.create({ data: input });
+  return prisma.evento.create({
+    data: { ...input, status: input.dataEvento <= new Date() ? "REALIZADO" : "ABERTO" }
+  });
+}
+
+export async function cancelarEvento(id: number) {
+  const agora = new Date();
+  return prisma.evento.updateMany({
+    where: { id, status: "ABERTO", dataEvento: { gt: agora } },
+    data: { status: "CANCELADO", canceladoEm: agora }
+  });
 }
 
 function normalizeNome(nome: string): string {
@@ -57,13 +77,13 @@ export async function inscreverParticipantes(
   eventoId: number,
   participantesInput: Array<{ nome: string; usuarioId: number | null }>
 ) {
-  const evento = await prisma.evento.findUnique({ where: { id: eventoId } });
+  const evento = await getEventoPublico(eventoId);
   if (!evento) {
     return { status: "evento_nao_encontrado" as const };
   }
 
   const agora = new Date();
-  if (!evento.inscricoesAbertas || (evento.prazoInscricao && evento.prazoInscricao < agora)) {
+  if (evento.status !== "ABERTO" || evento.dataEvento <= agora) {
     return { status: "inscricoes_encerradas" as const };
   }
 

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { config } from "../config";
 import {
+  cancelarEvento,
   createEvento,
   getEventoPublico,
   inscreverParticipantes,
@@ -109,16 +110,26 @@ export async function showEventosAdmin(_req: Request, res: Response) {
   }
 }
 
+export async function cancelarEventoAdmin(req: Request, res: Response) {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ error: "Evento inválido." });
+
+  try {
+    const { count } = await cancelarEvento(id);
+    if (count) return res.sendStatus(204);
+    if (!(await getEventoPublico(id))) return res.status(404).json({ error: "Evento não encontrado." });
+    return res.status(409).json({ error: "Somente eventos em aberto podem ser cancelados." });
+  } catch {
+    return res.status(500).json({ error: "Não foi possível cancelar o evento." });
+  }
+}
+
 export async function createEventoAdmin(req: Request, res: Response) {
-  const { titulo, descricao, local, dataEvento, prazoInscricao } = req.body as Record<string, unknown>;
+  const { titulo, descricao, local, dataEvento } = req.body as Record<string, unknown>;
   const data = parseDate(dataEvento);
-  const prazo = prazoInscricao ? parseDate(prazoInscricao) : null;
 
   if (typeof titulo !== "string" || !titulo.trim() || !data) {
     return res.status(400).json({ error: "Campos obrigatorios: titulo e data do evento" });
-  }
-  if (prazoInscricao && !prazo) {
-    return res.status(400).json({ error: "Prazo de inscricao invalido" });
   }
 
   try {
@@ -126,8 +137,7 @@ export async function createEventoAdmin(req: Request, res: Response) {
       titulo: titulo.trim(),
       descricao: typeof descricao === "string" && descricao.trim() ? descricao.trim() : null,
       local: typeof local === "string" && local.trim() ? local.trim() : null,
-      dataEvento: data,
-      prazoInscricao: prazo
+      dataEvento: data
     });
     return res.status(201).json(evento);
   } catch (_error) {

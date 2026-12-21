@@ -55,6 +55,12 @@ model Usuario {
   @@map("usuarios")
 }
 
+enum EventoStatus {
+  ABERTO
+  REALIZADO
+  CANCELADO
+}
+
 model Evento {
   id                  Int         @id @default(autoincrement())
   titulo              String
@@ -63,6 +69,8 @@ model Evento {
   dataEvento           DateTime      @db.Timestamptz(3)
   prazoInscricao       DateTime?     @db.Timestamptz(3)
   inscricoesAbertas    Boolean     @default(true)
+  canceladoEm         DateTime?   @db.Timestamptz(3)
+  status              EventoStatus @default(ABERTO)
   inscricoes           Inscricao[]
   createdAt            DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime    @updatedAt @db.Timestamptz(3)
